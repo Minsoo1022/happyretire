@@ -1,0 +1,15 @@
+// 여섯 과목: [표지 이름, 표지 색, 과목명, 설명, 그림(SVG)]
+const ink='#15292d';
+export const books=[
+['재무설계','#eda63f','재무설계','재무관리와 투자, 국민연금을 받는 전략까지 살펴봅니다.',
+`<rect x="10" y="22" width="100" height="84" rx="5" fill="#6b3d22"/><rect x="18" y="30" width="84" height="68" fill="#fff3df"/><path d="M18 52h84" stroke="#6b3d22" stroke-width="5"/>${[28,44,60,76,92].map((x,i)=>`<path d="M${x} 30v68" stroke="#6b3d22" stroke-width="2"/><ellipse cx="${x}" cy="${i%2?44:38}" rx="7" ry="4.5" fill="#c8401c"/>${[0,1,2,3].map(k=>`<ellipse cx="${x}" cy="${(k<i%4?61:66)+k*9}" rx="7" ry="4" fill="#c8401c"/>`).join('')}`).join('')}`],
+['건강관리','#d9532c','건강관리','슬로우조깅처럼 무리 없이 오래 이어 갈 수 있는 운동을 함께합니다.',
+`<path d="M8 96h98c6 0 8-6 6-12-4-10-22-12-34-20L60 42c-6 8-16 10-26 6l-6-8c-10 2-18 8-20 18z" fill="#fff"/><path d="M8 96h98c6 0 8-6 6-12H8z" fill="#0f5560"/><path d="M8 84h104" stroke="#eda63f" stroke-width="4"/><path d="M52 56l12-6M60 64l12-6M70 71l11-6" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><path d="M14 62c10 6 24 8 34 20" stroke="#d9532c" stroke-width="6" fill="none"/>`],
+['인간관계','#5b86a8','인간관계','은퇴 뒤 달라지는 부부와 가족, 이웃 사이를 이야기합니다.',
+`<path d="M6 104h108" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M12 62h42v22c0 10-8 16-21 16s-21-6-21-16z" fill="#fff"/><path d="M12 62h12v34c-8-2-12-6-12-12z" fill="#cfdde6"/><path d="M66 62h42v22c0 10-8 16-21 16s-21-6-21-16z" fill="#ffd58a"/><path d="M66 62h12v34c-8-2-12-6-12-12z" fill="#e2b25f"/><path d="M26 50c-6-8 6-12 0-22M42 50c-6-8 6-12 0-22M80 50c-6-8 6-12 0-22M96 50c-6-8 6-12 0-22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`],
+['인문학','#7a5688','인문학','좋은 책과 시를 나누고, 행복한 은퇴의 의미를 함께 생각합니다.',
+`<path d="M60 40C44 28 24 26 6 30v66c18-4 38-2 54 10z" fill="#fff"/><path d="M60 40c16-12 36-14 54-10v66c-18-4-38-2-54 10z" fill="#e3d3ea"/><path d="M60 40v66" stroke="#3f2a48" stroke-width="3"/><path d="M16 46c10-1 22 0 32 5M16 58c10-1 22 0 32 5M16 70c10-1 22 0 32 5M104 46c-10-1-22 0-32 5M104 58c-10-1-22 0-32 5" stroke="#7a5688" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M84 92V72l7 6 7-6v19z" fill="#eda63f"/><path d="M60 22c-10-2-14-10-12-18 10 0 14 8 12 18zM61 24c2-9 10-14 19-12-1 10-9 14-19 12z" fill="#a9cf8c"/>`],
+['일자리','#1f7480','일자리','생활비를 보탤 일자리와 재취업, 지원 제도 정보를 나눕니다.',
+`<path d="M42 40V28c0-4 3-7 7-7h22c4 0 7 3 7 7v12" stroke="#6b3d22" stroke-width="7" fill="none"/><rect x="8" y="40" width="104" height="64" rx="7" fill="#c78648"/><path d="M8 68V47c0-4 3-7 7-7h90c4 0 7 3 7 7v21c-30 10-74 10-104 0z" fill="#dfa468"/><rect x="50" y="64" width="20" height="18" rx="3" fill="#ffe3a8" stroke="#6b3d22" stroke-width="3"/>`],
+['행복한 귀촌','#5f8f4e','행복한 귀촌','먼저 내려간 분들의 경험을 듣고 시골살이를 준비합니다.',
+`<path d="M0 108V84c40-10 80-10 120 0v24z" fill="#3f6b33"/><path d="M8 108C22 98 30 92 36 82M44 108c4-10 6-18 6-28M78 108c-4-10-6-18-6-28M112 108C98 98 90 92 84 82" stroke="#a9cf8c" stroke-width="4" fill="none"/><path d="M32 50h56v32H32z" fill="#fff3df"/><path d="M32 50h16v32H32z" fill="#e2cfae"/><path d="M20 52L60 22l40 30z" fill="#c8401c"/><path d="M20 52L60 22 48 52z" fill="#9d2f12"/><rect x="62" y="60" width="14" height="22" fill="#6b3d22"/>`]];
