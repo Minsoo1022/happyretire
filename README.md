@@ -8,7 +8,15 @@
 3. 저장소의 Settings > Pages > Source를 **GitHub Actions**로 바꿉니다.
 4. Actions 탭에서 배포를 한 번 다시 실행합니다.
 
-## 내용 바꾸기
+## 관리자 화면
+주소 끝에 `/admin.html`을 붙이거나, 홈페이지 맨 아래의 "관리자"를 누릅니다. 공지사항, 첫 화면 배너, 멘토, 언론보도, 은퇴정보, 걸어온 길, 기본 정보를 고칠 수 있습니다.
+
+- 컴퓨터나 휴대폰마다 처음 한 번 관리자 키를 등록합니다. 키는 GitHub의 fine-grained personal access token이며, `happyretire` 저장소 하나에 Contents 읽기·쓰기 권한만 줍니다.
+- 키는 비밀번호로 암호화되어 그 브라우저에만 저장됩니다. 코드나 저장소, 메신저 대화방에 남기지 않습니다.
+- 컴퓨터를 잃어버렸거나 키가 새어 나갔다면 GitHub의 Settings > Developer settings > Personal access tokens에서 키를 지웁니다. 지우는 즉시 쓸 수 없게 됩니다.
+- 올린 내용은 모두 GitHub 기록에 남아 예전 상태로 되돌릴 수 있습니다.
+
+## 파일로 내용 바꾸기
 | 바꿀 것 | 파일 |
 |---|---|
 | 전화, 이메일, 주소, 사업자번호 | `content/site.json` (채우면 자동으로 나타남) |
@@ -16,6 +24,7 @@
 | 언론보도 | `content/press.json` |
 | 은퇴정보 글 | `content/info.json` |
 | 연혁 | `content/history.json` |
+| 첫 화면 배너, 멘토 | `content/slides.json`, `content/mentors.json` |
 | 그 밖의 페이지 글, 메뉴 | `src/pages.mjs` |
 | 사진 | `public/assets/` |
 

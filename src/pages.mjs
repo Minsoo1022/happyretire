@@ -24,7 +24,15 @@ const arrow = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true" fill="non
 const dot = d => d.replaceAll('-', '.');
 const cover = ([name, col, , , art]) => `<div class="cover" style="--c:${col}" aria-hidden="true"><b>${name}</b><svg viewBox="0 0 120 112">${art}</svg></div>`;
 
-export default ({ site, notices, press, info, history }) => {
+// 관리자 화면에서 쓴 글: 빈 줄은 새 문단, '- '로 시작하는 줄은 목록
+const prose = t => String(t || '').trim().split(/\n\s*\n/).filter(Boolean).map(b => {
+  const ls = b.split('\n');
+  return ls.every(l => /^\s*- /.test(l)) ? `<ul>${ls.map(l => `<li>${l.replace(/^\s*- /, '')}</li>`).join('')}</ul>` : `<p>${ls.join('<br>')}</p>`;
+}).join('');
+
+export default ({ site, notices, press, info, history, mentors, slides }) => {
+  const has = id => notices.some(n => n.id === id);
+  const post = id => (has(id) ? `notice-${id}.html` : 'notice.html'); // 지운 공지로 가는 링크는 목록으로
   const S = Object.fromEntries(books.map(b => [b[2], b]));
   const cafes = `<div class="two"><a class="cafe nv" href="${site.naver}"><b>네이버 카페</b><span>멘토 상담실과 자료실, 독서·지역·취미 소모임</span><em>카페 열기 ${arrow}</em></a><a class="cafe dg" href="${site.daangn}"><b>당근 카페</b><span>건강관리, 제2의 커리어, 고민상담, 귀농·귀촌</span><em>카페 열기 ${arrow}</em></a></div>`;
   const facts = rows => `<dl class="facts">${rows.filter(r => r[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
@@ -32,11 +40,9 @@ export default ({ site, notices, press, info, history }) => {
   const home = `
 <section class="hero" aria-roledescription="슬라이드" aria-label="주요 소식">
 <div class="track" id="track" tabindex="0">
-<article class="slide" style="--g:#fefbf6"><div class="ph"><img src="assets/building.jpg" alt="소나무와 돌담 뒤로 보이는 붉은색 학교 건물"></div><div class="wrap"><div class="say"><h2>은퇴는 끝이 아닌<br>새로운 시작</h2><p>먼저 걸어 본 사람의 경험을 나누는 곳, 여주의 행복한은퇴학교입니다.</p><a class="btn" href="about.html">협회 소개 보기</a></div></div></article>
-<article class="slide" style="--g:#f5f1ea"><div class="ph"><img src="assets/classroom.jpg" alt="책장이 있는 공간에서 둘러앉아 이야기를 나누는 모습"></div><div class="wrap"><div class="say"><h2>배우고 나누고<br>함께 성장하는 인생 2막</h2><p>건강, 재무, 인간관계, 일자리, 귀촌, 인문학. 여섯 과목으로 다음 걸음을 준비합니다.</p><a class="btn" href="subjects.html">여섯 과목 보기</a></div></div></article>
-<article class="slide" style="--g:#fff0de"><div class="ph"><img src="assets/river.svg" alt="여주 남한강의 황포돛배와 강변길을 달리는 사람들 그림"></div><div class="wrap"><div class="say"><h2>여주대학교와 함께<br>평생학습을 만듭니다</h2><p>2026년 10월 업무협약을 맺고 은퇴세대와 청년을 잇는 배움을 준비하고 있습니다.</p><a class="btn" href="notice-4.html">협약 소식 보기</a></div></div></article>
+${slides.map(s => `<article class="slide" style="--g:${s.bg || '#fefbf6'}"><div class="ph"><img src="assets/${s.image}" alt="${s.imageAlt}"></div><div class="wrap"><div class="say"><h2>${s.title.replaceAll('\n', '<br>')}</h2><p>${s.text}</p>${s.button && s.page ? `<a class="btn" href="${s.page.startsWith('notice-') ? post(s.page.slice(7)) : `${s.page}.html`}">${s.button}</a>` : ''}</div></div></article>`).join('')}
 </div>
-<div class="wrap ctl"><div><button type="button" id="prev" aria-label="이전 슬라이드">${arrow}</button><span id="count" aria-live="off">1 / 3</span><button type="button" id="next" aria-label="다음 슬라이드">${arrow}</button><button type="button" id="play" aria-pressed="true">멈춤</button></div></div>
+<div class="wrap ctl"><div><button type="button" id="prev" aria-label="이전 슬라이드">${arrow}</button><span id="count" aria-live="off">1 / ${slides.length}</span><button type="button" id="next" aria-label="다음 슬라이드">${arrow}</button><button type="button" id="play" aria-pressed="true">멈춤</button></div></div>
 </section>
 <nav class="quick" aria-label="바로가기"><div class="wrap"><a class="main" href="join.html">함께하기 ${arrow}</a>
 <a href="oneday.html">${ic.board}<span>원데이 클래스</span></a><a href="subjects.html">${ic.book}<span>여섯 과목</span></a><a href="turtle.html">${ic.coin}<span>행복한 거북이</span></a><a href="mentors.html">${ic.people}<span>멘토 소개</span></a><a href="info.html">${ic.info}<span>은퇴정보</span></a><a href="location.html">${ic.pin}<span>오시는 길</span></a></div></nav>
@@ -44,7 +50,7 @@ export default ({ site, notices, press, info, history }) => {
 <section class="sec"><div class="wrap news">
 <div><div class="hd"><h2>공지사항</h2><a href="notice.html">더보기 ${arrow}</a></div><ul class="lines">${notices.slice(0, 4).map(n => `<li><a href="notice-${n.id}.html"><i>${n.type}</i><span>${n.title}</span><time datetime="${n.date}">${dot(n.date)}</time></a></li>`).join('')}</ul></div>
 <div><div class="hd"><h2>언론보도</h2><a href="press.html">더보기 ${arrow}</a></div><ul class="lines pr">${press.slice(0, 4).map(p => `<li><a href="${p.url}"><span>${p.title}</span><time>${p.paper}</time></a></li>`).join('')}</ul></div>
-<a class="ban" href="notice-1.html"><b>협회 정회원을 모십니다</b><span>활동을 함께 이끌 후원회원 가입 안내</span><em>자세히 보기 ${arrow}</em><img src="assets/logo.png" alt="" width="213" height="168"></a>
+<a class="ban" href="${post('1')}"><b>협회 정회원을 모십니다</b><span>활동을 함께 이끌 후원회원 가입 안내</span><em>자세히 보기 ${arrow}</em><img src="assets/logo.png" alt="" width="213" height="168"></a>
 </div></section>
 
 <section class="sec tint"><div class="wrap"><div class="hd"><h2>여섯 과목으로 준비하는 은퇴 이후</h2><a href="subjects.html">과목 안내 ${arrow}</a></div>
@@ -53,7 +59,7 @@ export default ({ site, notices, press, info, history }) => {
 <section class="sec"><div class="wrap"><div class="hd"><h2>학교에서 하는 일</h2></div><div class="acts">
 <a href="oneday.html"><div class="pic slate"><b>첫 수업의 주제</b><span>행복한 은퇴와 AI</span><span>슬로우조깅</span><span>은퇴 후 재무관리</span></div><h3>원데이 클래스</h3><p>하루 동안 세 강의를 듣고 토론하고 몸을 움직입니다.</p></a>
 <a href="turtle.html"><div class="pic peach"><img src="assets/turtle.svg" alt=""></div><h3>연구모임 행복한 거북이</h3><p>은퇴 자산을 안전하게 운용하는 법을 함께 공부합니다.</p></a>
-<a href="notice-4.html"><div class="pic"><img class="fill" src="assets/river.svg" alt=""></div><h3>여주대학교와 세대 잇기</h3><p>은퇴자 멘토단과 대학생, 청년이 만나는 멘토링을 준비합니다.</p></a>
+<a href="${post('4')}"><div class="pic"><img class="fill" src="assets/river.svg" alt=""></div><h3>여주대학교와 세대 잇기</h3><p>은퇴자 멘토단과 대학생, 청년이 만나는 멘토링을 준비합니다.</p></a>
 </div></div></section>
 
 <section class="sec green"><div class="wrap"><div class="hd"><h2>카페에서 먼저 만나요</h2></div><p class="lead">누구나 가입할 수 있습니다. 새 소식과 모임 후기는 카페에 올라옵니다.</p>${cafes}</div></section>`;
@@ -66,10 +72,7 @@ export default ({ site, notices, press, info, history }) => {
 
     { id: 'history', title: '걸어온 길', html: `<h2>2026년, 첫해의 기록</h2><ol class="road">${history.map(h => `<li><time>${h.date}</time><b>${h.title}</b><span>${h.text}</span></li>`).join('')}</ol>` },
 
-    { id: 'mentors', title: '멘토 소개', html: `<h2>먼저 걸어 본 사람이 길을 안내합니다</h2><p>원데이 클래스에서 강의를 맡은 멘토입니다.</p><div class="mentors">
-<article>${cover(S['건강관리'])}<div><h3>이성대 <small>이사장 · 멘토</small></h3><p>슬로우조깅의 효과와 방법을 알려 주고 함께 달립니다.</p></div></article>
-<article>${cover(S['인문학'])}<div><h3>박영민 <small>멘토</small></h3><p>행복한 은퇴의 의미와 AI를 생활에서 쓰는 법을 이야기합니다.</p></div></article>
-<article>${cover(S['재무설계'])}<div><h3>이종희 <small>멘토</small></h3><p>은퇴 후 재무관리와 자산 배분을 함께 토론합니다.</p></div></article></div>
+    { id: 'mentors', title: '멘토 소개', html: `<h2>먼저 걸어 본 사람이 길을 안내합니다</h2><div class="mentors">${mentors.map(m => `<article>${m.image ? `<img src="assets/${m.image}" alt="${m.name} 멘토 사진">` : cover(S[m.subject] || books[0])}<div><h3>${m.name} <small>${m.role}</small></h3><p>${m.text}</p></div></article>`).join('')}</div>
 <p class="note">상담하고 싶은 내용이 있으면 <a href="${site.naver}">네이버 카페</a>의 ‘멘토 상담실’에 글을 남겨 주세요.</p>` },
 
     { id: 'location', title: '오시는 길', html: `<img class="wide" src="assets/building.jpg" alt="소나무와 돌담 뒤로 보이는 붉은색 학교 건물"><h2>붉은 건물을 찾아오세요</h2>${facts([['협회', site.address], ['강의실', '세런디피티78 (여주시 상거동)'], ['대표전화', site.phone]])}<p><a class="btn" href="https://map.naver.com/p/search/여주%20세런디피티78">네이버 지도에서 찾기</a></p><p class="note">수업과 모임마다 장소가 다를 수 있습니다. 오시기 전에 카페 공지를 확인해 주세요.</p>` },
@@ -79,9 +82,9 @@ export default ({ site, notices, press, info, history }) => {
 
     { id: 'subjects', title: '여섯 과목', html: `<h2>관심 있는 과목부터 시작하세요</h2><div class="books">${books.map(b => `<article>${cover(b)}<div><h3>${b[2]}</h3><p>${b[3]}</p></div></article>`).join('')}</div><p class="note">카페에는 취미생활, AI 공부, 고민 상담 게시판도 있습니다.</p>` },
 
-    { id: 'oneday', title: '원데이 클래스', html: `<div class="board"><h2>2026년 8월 8일 원데이 클래스</h2><p>여주 세런디피티78에 있는 강의실에서 열었습니다.</p><div class="nums"><div><b>17명</b>함께한 참가자</div><div><b>10시~17시</b>하루 과정</div><div><b>세 강의</b>토론과 야외 실습</div></div><ol><li><small>1강 · 박영민 멘토</small><b>행복한 은퇴와 AI 활용</b>행복한 은퇴가 무엇인지 생각해 보고, AI를 생활에서 쓰는 방법을 익혔습니다.</li><li><small>2강 · 이성대 멘토</small><b>슬로우조깅</b>효과와 방법을 배운 뒤 밖으로 나가 직접 달려 보았습니다.</li><li><small>3강 · 이종희 멘토</small><b>은퇴 후 재무관리</b>은퇴 자산을 어떻게 나누어 관리할지 함께 토론했습니다.</li></ol></div><p><a class="btn" href="${notices.find(n => n.id === '2').link.url}">현장 사진과 후기 보기</a></p><p class="note">다음 수업 일정은 공지사항과 카페에서 알려 드립니다.</p>` },
+    { id: 'oneday', title: '원데이 클래스', html: `<div class="board"><h2>2026년 8월 8일 원데이 클래스</h2><p>여주 세런디피티78에 있는 강의실에서 열었습니다.</p><div class="nums"><div><b>17명</b>함께한 참가자</div><div><b>10시~17시</b>하루 과정</div><div><b>세 강의</b>토론과 야외 실습</div></div><ol><li><small>1강 · 박영민 멘토</small><b>행복한 은퇴와 AI 활용</b>행복한 은퇴가 무엇인지 생각해 보고, AI를 생활에서 쓰는 방법을 익혔습니다.</li><li><small>2강 · 이성대 멘토</small><b>슬로우조깅</b>효과와 방법을 배운 뒤 밖으로 나가 직접 달려 보았습니다.</li><li><small>3강 · 이종희 멘토</small><b>은퇴 후 재무관리</b>은퇴 자산을 어떻게 나누어 관리할지 함께 토론했습니다.</li></ol></div><p><a class="btn" href="https://cafe.daangn.com/haengboghan-eun/posts/8월8일-행복한은퇴학교-원데이-클래스-후기-및-사진들입니다-dQM1xnNd">현장 사진과 후기 보기</a></p><p class="note">다음 수업 일정은 공지사항과 카페에서 알려 드립니다.</p>` },
 
-    { id: 'turtle', title: '행복한 거북이', html: `<div class="split"><div><h2>은퇴 자산은 거북이처럼 천천히, 안전하게</h2><p>은퇴 자산을 안전하게 운용하는 방법을 함께 공부하는 연구모임입니다. 2026년 9월에 시작했습니다.</p><p>각자의 좋은 사례를 꺼내 놓고 지혜를 모읍니다. 첫 정기모임에서는 주가가 크게 떨어질 때의 대응과 리밸런싱을 주제로 발표하고 이야기를 나눴습니다.</p><p><a class="btn" href="${notices.find(n => n.id === '3').link.url}">1차 모임 후기</a> <a class="btn alt" href="https://cafe.naver.com/koreahappyretire/525">발표 자료</a></p></div><div class="peach"><img src="assets/turtle.svg" alt="천천히 걷는 거북이 그림"></div></div><p class="note">함께 공부하는 모임이며 특정 상품을 권유하지 않습니다. 투자 판단과 책임은 본인에게 있습니다.</p>` },
+    { id: 'turtle', title: '행복한 거북이', html: `<div class="split"><div><h2>은퇴 자산은 거북이처럼 천천히, 안전하게</h2><p>은퇴 자산을 안전하게 운용하는 방법을 함께 공부하는 연구모임입니다. 2026년 9월에 시작했습니다.</p><p>각자의 좋은 사례를 꺼내 놓고 지혜를 모읍니다. 첫 정기모임에서는 주가가 크게 떨어질 때의 대응과 리밸런싱을 주제로 발표하고 이야기를 나눴습니다.</p><p><a class="btn" href="https://cafe.daangn.com/haengboghan-eun/posts/행복한거북이-1차-정모-후기와-발표-자료-공유합니다-dpYvv3zj">1차 모임 후기</a> <a class="btn alt" href="https://cafe.naver.com/koreahappyretire/525">발표 자료</a></p></div><div class="peach"><img src="assets/turtle.svg" alt="천천히 걷는 거북이 그림"></div></div><p class="note">함께 공부하는 모임이며 특정 상품을 권유하지 않습니다. 투자 판단과 책임은 본인에게 있습니다.</p>` },
 
     { id: 'groups', title: '여러 소모임', html: `<h2>좋아하는 일로 만나는 사람들</h2><p>네이버 카페에 소모임 게시판이 있습니다. 관심 있는 곳에 인사를 남겨 보세요.</p><ul class="tiles"><li><b>독서모임 사랑방</b>좋은 책을 추천하고 함께 읽습니다.</li><li><b>지역 모임 사랑방</b>가까이 사는 회원끼리 만납니다.</li><li><b>취미 모임 사랑방</b>같은 취미를 가진 회원이 모입니다.</li><li><b>행복한 거북이</b>은퇴 자산 운용을 함께 공부합니다.</li></ul><p><a class="btn" href="${site.naver}">네이버 카페에서 참여하기</a></p>` },
 
@@ -102,13 +105,13 @@ export default ({ site, notices, press, info, history }) => {
       ['카페에서 지켜야 할 점이 있나요?', '정치·종교처럼 다툼이 생기기 쉬운 글과 상업적인 글은 삼가 주세요.'],
     ].map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>` },
 
-    { id: 'join', title: '참여 방법', html: `<h2>세 걸음이면 됩니다</h2><ol class="steps three"><li><b>카페 가입하기</b>네이버와 당근 중 자주 쓰시는 곳을 고릅니다.</li><li><b>인사 나누기</b>가입인사 게시판에 짧게 소개해 주세요.</li><li><b>모임에 나오기</b>공지를 보고 수업과 정기모임에 참여합니다.</li></ol>${cafes}<h2>협회 정회원(후원회원)</h2><p>협회 활동을 함께 이끌고 싶은 분은 정회원으로 가입하실 수 있습니다. 가입 방법은 네이버 카페 공지사항에 있습니다.</p><p><a class="btn alt" href="notice-1.html">정회원 안내 보기</a></p>` },
+    { id: 'join', title: '참여 방법', html: `<h2>세 걸음이면 됩니다</h2><ol class="steps three"><li><b>카페 가입하기</b>네이버와 당근 중 자주 쓰시는 곳을 고릅니다.</li><li><b>인사 나누기</b>가입인사 게시판에 짧게 소개해 주세요.</li><li><b>모임에 나오기</b>공지를 보고 수업과 정기모임에 참여합니다.</li></ol>${cafes}<h2>협회 정회원(후원회원)</h2><p>협회 활동을 함께 이끌고 싶은 분은 정회원으로 가입하실 수 있습니다. 가입 방법은 네이버 카페 공지사항에 있습니다.</p><p><a class="btn alt" href="${post('1')}">정회원 안내 보기</a></p>` },
 
     { id: 'contact', title: '문의하기', html: `<h2>궁금한 점을 남겨 주세요</h2>${site.phone || site.email ? facts([['대표전화', site.phone], ['팩스', site.fax], ['이메일', site.email]]) : ''}<p>네이버 카페의 알맞은 게시판에 글을 남겨 주세요.</p><ul class="tiles"><li><b>QnA</b>학교와 수업에 대해 묻는 곳입니다.</li><li><b>멘토 상담실</b>은퇴 준비 고민을 멘토와 나누는 곳입니다.</li><li><b>나의 고민 QnA</b>회원들과 생각을 나누는 곳입니다.</li></ul><p><a class="btn" href="${site.naver}">네이버 카페로 이동</a></p>` },
   ];
 
   const details = notices.map((n, i) => ({
-    id: `notice-${n.id}`, parent: 'notice', title: n.title, html: `<article class="post"><header><i>${n.type}</i><h2>${n.title}</h2><time datetime="${n.date}">${dot(n.date)}</time></header>${n.image ? `<img src="assets/${n.image}" alt="${n.imageAlt}">` : ''}${n.body.map(p => `<p>${p}</p>`).join('')}${n.list ? `<ul>${n.list.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}${n.link ? `<p><a class="btn" href="${n.link.url}">${n.link.label}</a></p>` : ''}</article><nav class="pn" aria-label="이전 글과 다음 글">${notices[i - 1] ? `<a href="notice-${notices[i - 1].id}.html"><b>다음 글</b>${notices[i - 1].title}</a>` : ''}${notices[i + 1] ? `<a href="notice-${notices[i + 1].id}.html"><b>이전 글</b>${notices[i + 1].title}</a>` : ''}</nav><p><a class="btn alt" href="notice.html">목록으로</a></p>`,
+    id: `notice-${n.id}`, parent: 'notice', title: n.title, html: `<article class="post"><header><i>${n.type}</i><h2>${n.title}</h2><time datetime="${n.date}">${dot(n.date)}</time></header>${n.image ? `<img src="assets/${n.image}" alt="${n.imageAlt}">` : ''}${prose(n.body)}${n.linkUrl ? `<p><a class="btn" href="${n.linkUrl}">${n.linkLabel || '자세히 보기'}</a></p>` : ''}</article><nav class="pn" aria-label="이전 글과 다음 글">${notices[i - 1] ? `<a href="notice-${notices[i - 1].id}.html"><b>다음 글</b>${notices[i - 1].title}</a>` : ''}${notices[i + 1] ? `<a href="notice-${notices[i + 1].id}.html"><b>이전 글</b>${notices[i + 1].title}</a>` : ''}</nav><p><a class="btn alt" href="notice.html">목록으로</a></p>`,
   }));
 
   return { home, pages: [...pages, ...details] };

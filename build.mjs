@@ -2,11 +2,16 @@
 //                 node build.mjs --single   → preview/ (한 파일로 묶은 미리보기)
 import { readFileSync as read, writeFileSync as write, rmSync, mkdirSync, cpSync } from 'node:fs';
 import make, { menu } from './src/pages.mjs';
+import { books } from './src/subjects.mjs';
 
-const json = f => JSON.parse(read(`content/${f}.json`, 'utf8'));
+// 내용 파일의 글자는 화면에 그대로 보이도록 HTML 기호를 바꾸고, 주소는 http(s)만 받는다
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clean = (v, k) => Array.isArray(v) ? v.map(x => clean(x, k)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, x]) => [a, clean(x, a)])) : typeof v !== 'string' ? v : /url$|^naver$|^daangn$/i.test(k) && v && !/^https?:\/\//i.test(v) ? '' : esc(v);
+const json = f => clean(JSON.parse(read(`content/${f}.json`, 'utf8')));
 const site = json('site');
 site.url = (site.url || process.env.SITE_URL || '').replace(/\/$/, '');
-const { home, pages } = make({ site, notices: json('notices'), press: json('press'), info: json('info'), history: json('history') });
+const notices = json('notices').sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+const { home, pages } = make({ site, notices, press: json('press'), info: json('info'), history: json('history'), mentors: json('mentors'), slides: json('slides') });
 const single = process.argv.includes('--single');
 const out = single ? 'preview' : 'dist';
 rmSync(out, { recursive: true, force: true });
@@ -25,7 +30,7 @@ const header = `<a class="skip" href="#main">본문 바로가기</a>
 <nav id="gnb" aria-label="주 메뉴"><ul>${menu.map(([g, subs]) => `<li data-g="${g}"><a href="${subs[0][0]}.html">${g}</a><ul>${subs.map(([s, t]) => `<li><a href="${s}.html">${t}</a></li>`).join('')}</ul></li>`).join('')}</ul></nav></div></header>`;
 
 const footer = `<footer><div class="wrap"><div class="fl"><a href="about.html">협회 소개</a><a href="location.html">오시는 길</a><a href="faq.html">자주 묻는 질문</a><a href="contact.html">문의하기</a></div>
-<div class="fi"><img src="assets/logo.png" alt="" width="99" height="78"><address><b>${site.org}</b><br>${[['이사장', site.chair], ['사업자등록번호', site.bizNo], ['주소', site.address], ['전화', site.phone], ['팩스', site.fax], ['이메일', site.email]].filter(r => r[1]).map(([a, b]) => `<span>${a} ${b}</span>`).join('')}<br><small>© 2026 행복한은퇴자협회</small></address><div class="fc"><a href="${site.naver}">네이버 카페</a><a href="${site.daangn}">당근 카페</a></div></div></div></footer>
+<div class="fi"><img src="assets/logo.png" alt="" width="99" height="78"><address><b>${site.org}</b><br>${[['이사장', site.chair], ['사업자등록번호', site.bizNo], ['주소', site.address], ['전화', site.phone], ['팩스', site.fax], ['이메일', site.email]].filter(r => r[1]).map(([a, b]) => `<span>${a} ${b}</span>`).join('')}<br><small>© 2026 행복한은퇴자협회${single ? '' : ' <a class="adm" href="admin.html">관리자</a>'}</small></address><div class="fc"><a href="${site.naver}">네이버 카페</a><a href="${site.daangn}">당근 카페</a></div></div></div></footer>
 <a class="totop" href="#main" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 12l6-6 6 6"/></svg></a>`;
 
 const sub = p => {
@@ -70,5 +75,11 @@ if (single) {
   write(`${out}/robots.txt`, site.allowSearch ? `User-agent: *\nAllow: /\n${site.url ? `Sitemap: ${site.url}/sitemap.xml\n` : ''}` : 'User-agent: *\nAllow: /\n');
   if (site.url) write(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...pages.map(p => `${p.id}.html`)].map(u => `<url><loc>${site.url}/${u}</loc></url>`).join('')}</urlset>\n`);
   write(`${out}/.nojekyll`, '');
+  // 관리자 화면
+  cpSync('src/admin.js', `${out}/assets/admin.js`);
+  cpSync('src/admin.css', `${out}/assets/admin.css`);
+  const cfg = { repo: site.repo, pages: menu.flatMap(([, s]) => s), subjects: books.map(b => b[2]) };
+  write(`${out}/admin.html`, read('src/admin.html', 'utf8').replace('{{cfg}}', JSON.stringify(cfg).replace(/</g, '\\u003c')));
+  write(`${out}/version.txt`, process.env.GITHUB_SHA || 'local');
 }
 console.log(`${out}/ 완성: 페이지 ${pages.length + 1}개`);
